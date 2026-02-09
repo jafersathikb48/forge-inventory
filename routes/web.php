@@ -8,6 +8,9 @@ use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\MaterialStockController;
 use App\Http\Controllers\MaterialComponentController;
 
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductBomController;
+
 /**
  * Public routes
  */
@@ -67,5 +70,34 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/materials/{material}/components/{component}', [MaterialComponentController::class, 'destroy'])
             ->name('materials.components.destroy')
             ->middleware('permission:materials.composite.manage');
+    });
+
+    /**
+     * PRODUCTS
+     */
+    Route::middleware(['permission:products.view'])->group(function () {
+
+        Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('/products/create', [ProductController::class, 'create'])->name('products.create')->middleware('permission:products.create');
+        Route::post('/products', [ProductController::class, 'store'])->name('products.store')->middleware('permission:products.create');
+
+        Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
+
+        Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit')->middleware('permission:products.update');
+        Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update')->middleware('permission:products.update');
+
+        Route::delete('/products/{product}', [ProductController::class, 'destroy'])->name('products.destroy')->middleware('permission:products.delete');
+
+        Route::get('/products/{product}/bom', [ProductBomController::class, 'index'])
+            ->name('products.bom.index')
+            ->middleware('permission:products.bom.manage');
+
+        Route::post('/products/{product}/bom', [ProductBomController::class, 'store'])
+            ->name('products.bom.store')
+            ->middleware('permission:products.bom.manage');
+
+        Route::delete('/products/{product}/bom/{materialId}', [ProductBomController::class, 'destroy'])
+            ->name('products.bom.destroy')
+            ->middleware('permission:products.bom.manage');
     });
 });
