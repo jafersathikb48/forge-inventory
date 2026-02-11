@@ -11,6 +11,8 @@ use App\Http\Controllers\MaterialComponentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductBomController;
 
+use App\Http\Controllers\NotificationController;
+
 /**
  * Public routes
  */
@@ -27,6 +29,18 @@ require __DIR__.'/auth.php';
  * Authenticated area
  */
 Route::middleware(['auth'])->group(function () {
+
+    /**
+     * NOTIFICATIONS
+     */
+    Route::get('/notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
+        ->name('notifications.markRead');
+
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])
+        ->name('notifications.markAllRead');
 
     /**
      * UNITS
