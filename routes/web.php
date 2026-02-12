@@ -11,6 +11,7 @@ use App\Http\Controllers\MaterialComponentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductBomController;
 
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\NotificationController;
 
 /**
@@ -113,5 +114,24 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/products/{product}/bom/{materialId}', [ProductBomController::class, 'destroy'])
             ->name('products.bom.destroy')
             ->middleware('permission:products.bom.manage');
+    });
+
+    /**
+     * ORDERS
+     */
+    Route::middleware(['permission:orders.view'])->group(function () {
+        Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+
+        Route::get('/orders/create', [OrderController::class, 'create'])
+            ->name('orders.create')
+            ->middleware('permission:orders.create');
+
+        Route::post('/orders', [OrderController::class, 'store'])
+            ->name('orders.store')
+            ->middleware('permission:orders.create');
+
+        Route::post('/orders/{order}/status', [OrderController::class, 'updateStatus'])
+            ->name('orders.status.update')
+            ->middleware('permission:orders.update_status');
     });
 });
