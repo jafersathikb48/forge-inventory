@@ -12,6 +12,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductBomController;
 
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\NotificationController;
 
 /**
@@ -133,5 +134,20 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/orders/{order}/status', [OrderController::class, 'updateStatus'])
             ->name('orders.status.update')
             ->middleware('permission:orders.update_status');
+    });
+
+    /**
+     * REPORTS
+     */
+    Route::middleware(['permission:reports.view'])->group(function () {
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+
+        Route::post('/reports/generate-now', [ReportController::class, 'generateNow'])
+            ->name('reports.generateNow')
+            ->middleware('permission:reports.generate');
+
+        Route::get('/reports/{report}/download', [ReportController::class, 'download'])
+            ->name('reports.download')
+            ->middleware('permission:reports.download');
     });
 });
