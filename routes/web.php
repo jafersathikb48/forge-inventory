@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 
+use App\Http\Controllers\DashboardController;
+
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\MaterialStockController;
@@ -31,6 +33,13 @@ require __DIR__.'/auth.php';
  * Authenticated area
  */
 Route::middleware(['auth'])->group(function () {
+
+    /**
+     * DASHBOARD
+     */
+    Route::get('/dashboard', [DashboardController::class, 'index'])
+        ->name('dashboard')
+        ->middleware('permission:dashboard.view');
 
     /**
      * NOTIFICATIONS
