@@ -16,6 +16,7 @@ use App\Http\Controllers\ProductBomController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\UserManagementController;
 
 /**
  * Public routes
@@ -158,5 +159,42 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/reports/{report}/download', [ReportController::class, 'download'])
             ->name('reports.download')
             ->middleware('permission:reports.download');
+    });
+
+    /**
+     * USER MANAGEMENT (Super Admin only)
+     */
+    Route::middleware(['role:Super Admin'])->prefix('users')->name('users.')->group(function () {
+        Route::get('/', [UserManagementController::class, 'index'])
+            ->name('index')
+            ->middleware('permission:users.view');
+
+        Route::get('/create', [UserManagementController::class, 'create'])
+            ->name('create')
+            ->middleware('permission:users.create');
+
+        Route::post('/', [UserManagementController::class, 'store'])
+            ->name('store')
+            ->middleware('permission:users.create');
+
+        Route::get('/{user}/edit', [UserManagementController::class, 'edit'])
+            ->name('edit')
+            ->middleware('permission:users.update');
+
+        Route::put('/{user}', [UserManagementController::class, 'update'])
+            ->name('update')
+            ->middleware('permission:users.update');
+
+        Route::delete('/{user}', [UserManagementController::class, 'destroy'])
+            ->name('destroy')
+            ->middleware('permission:users.delete');
+
+        Route::get('/transfer-ownership', [UserManagementController::class, 'transferOwnershipForm'])
+            ->name('transferOwnershipForm')
+            ->middleware('permission:users.ownership.transfer');
+
+        Route::post('/transfer-ownership', [UserManagementController::class, 'transferOwnership'])
+            ->name('transferOwnership')
+            ->middleware('permission:users.ownership.transfer');
     });
 });
