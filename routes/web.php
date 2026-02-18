@@ -17,6 +17,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\ProfileController;
 
 /**
  * Public routes
@@ -34,6 +35,12 @@ require __DIR__.'/auth.php';
  * Authenticated area
  */
 Route::middleware(['auth'])->group(function () {
+
+    /**
+     * PROFILE (fix for Breeze nav)
+     */
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
     /**
      * DASHBOARD
