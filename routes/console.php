@@ -1,29 +1,18 @@
 <?php
 
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
 /*
 |--------------------------------------------------------------------------
-| Console Routes
+| Scheduled tasks
 |--------------------------------------------------------------------------
 |
-| This file is where you may define all of your Closure based console commands.
-| Laravel also uses this file to define scheduled tasks in newer versions.
+| - Generate the daily report every night
+| - Purge reports older than the configured retention period
 |
+| On the server a cron entry must run the scheduler every minute:
+| * * * * * cd /path/to/project && php artisan schedule:run >> /dev/null 2>&1
 */
 
-Artisan::command('inspire', function () {
-    $this->comment(\Illuminate\Foundation\Inspiring::quote());
-})->purpose('Display an inspiring quote')->hourly();
-
-/**
- * Scheduler tasks:
- * - Generate report daily
- * - Purge old reports daily
- *
- * On production you MUST add cron:
- * * * * * cd /path/to/project && php artisan schedule:run >> /dev/null 2>&1
- */
 Schedule::command('reports:generate-daily')->dailyAt('23:55');
 Schedule::command('reports:purge-old')->dailyAt('23:58');
