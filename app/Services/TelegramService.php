@@ -3,12 +3,13 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class TelegramService
 {
     public function sendMessage(?string $chatId, string $text): void
     {
-        $token = env('TELEGRAM_BOT_TOKEN');
+        $token = $this->token();
 
         if (!$token || !$chatId) {
             return;
@@ -22,16 +23,16 @@ class TelegramService
                 'disable_web_page_preview' => true,
             ]);
         } catch (\Exception $e) {
-            \Log::error('Telegram API Error: ' . $e->getMessage());
+            Log::error('Telegram API error: ' . $e->getMessage());
         }
     }
 
     /**
-     * Send PDF report to Telegram
+     * Send a PDF report to Telegram.
      */
     public function sendDocument(?string $chatId, string $fileAbsolutePath, string $caption = ''): void
     {
-        $token = env('TELEGRAM_BOT_TOKEN');
+        $token = $this->token();
 
         if (!$token || !$chatId) {
             return;
@@ -50,7 +51,12 @@ class TelegramService
                     'parse_mode' => 'HTML',
                 ]);
         } catch (\Exception $e) {
-            \Log::error('Telegram API Error: ' . $e->getMessage());
+            Log::error('Telegram API error: ' . $e->getMessage());
         }
+    }
+
+    private function token(): ?string
+    {
+        return config('services.telegram.bot_token') ?: null;
     }
 }

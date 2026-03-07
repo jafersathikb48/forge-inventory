@@ -10,7 +10,18 @@ class UsersSeeder extends Seeder
 {
     public function run(): void
     {
-        $passwordHash = Hash::make(env('SEEDER_PASSWORD', 'password'));
+        $password = config('inventory.seeder_password');
+
+        if (!$password) {
+            if (app()->environment('production')) {
+                throw new \RuntimeException('Set SEEDER_PASSWORD in .env before seeding users in production.');
+            }
+
+            // Local development convenience only
+            $password = 'password';
+        }
+
+        $passwordHash = Hash::make($password);
 
         // SUPER ADMIN (Owner)
         $owner = User::updateOrCreate(
