@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\InsufficientStockException;
 use App\Models\AppNotification;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -87,11 +88,11 @@ class OrderController extends Controller
 
         try {
             DB::transaction(function () use (&$order, &$check, &$warning, $user, $product, $qty, $data, $requirements, $stockService) {
-                // Validate stock inside the transaction to shrink the TOCTOU window
-                $check = $stockService->checkStock($requirements);
+                // Check stock while holding row locks so it cannot change before it is deducted
+                $check = $stockService->checkStock($requirements, lock: true);
 
                 if ($check['status'] === 'blocked') {
-                    throw new \Exception('ORDER_BLOCKED');
+                    throw new InsufficientStockException($check['insufficient']);
                 }
 
                 $warning = ($check['status'] === 'warning');
@@ -127,7 +128,7 @@ class OrderController extends Controller
                     ],
                 ]);
 
-                // lockForUpdate + negative-stock throw inside deductStock rolls back on race
+                // Throws (and rolls back the whole transaction) if stock is short
                 $stockService->deductStock(
                     requirements: $requirements,
                     userId: $user->id,
@@ -135,28 +136,18 @@ class OrderController extends Controller
                     reason: 'Order placed: ' . $order->order_no
                 );
             });
-        } catch (\Exception $e) {
-            $isBlocked = $e->getMessage() === 'ORDER_BLOCKED';
-            $isInsufficient = str_starts_with($e->getMessage(), 'Insufficient stock for material ID:');
-
-            if (!$isBlocked && !$isInsufficient) {
-                throw $e;
-            }
-
-            // If deductStock failed under lock, refresh check details for admin notification
-            if ($isInsufficient || $check === null) {
-                $check = $stockService->checkStock($requirements);
-            }
+        } catch (InsufficientStockException $e) {
+            $insufficient = $e->insufficient;
 
             $this->notifyAdmins(
                 type: 'order_blocked',
                 title: 'Order Blocked (Insufficient Stock)',
-                message: $this->formatBlockedMessage($product, $qty, $check['insufficient'] ?? []),
+                message: $this->formatBlockedMessage($product, $qty, $insufficient),
                 data: [
                     'product_id' => $product->id,
                     'product_name' => $product->name,
                     'quantity' => $qty,
-                    'insufficient' => $check['insufficient'] ?? [],
+                    'insufficient' => $insufficient,
                 ],
                 telegram: $telegram
             );
@@ -222,13 +213,13 @@ class OrderController extends Controller
     {
         $lines = [];
         $lines[] = "<b>ORDER BLOCKED</b>";
-        $lines[] = "Product: <b>{$product->name}</b>";
+        $lines[] = "Product: <b>" . e($product->name) . "</b>";
         $lines[] = "Qty: <b>{$qty}</b>";
         $lines[] = "";
         $lines[] = "<b>Insufficient materials:</b>";
 
         foreach ($insufficient as $row) {
-            $lines[] = "- {$row['name']} ({$row['unit']}): need {$row['required']}, stock {$row['stock']}, short {$row['short_by']}";
+            $lines[] = "- " . e($row['name']) . " ({$row['unit']}): need {$row['required']}, stock {$row['stock']}, short {$row['short_by']}";
         }
 
         return implode("\n", $lines);
@@ -241,13 +232,13 @@ class OrderController extends Controller
         if ($orderNo) {
             $lines[] = "Order: <b>{$orderNo}</b>";
         }
-        $lines[] = "Product: <b>{$product->name}</b>";
+        $lines[] = "Product: <b>" . e($product->name) . "</b>";
         $lines[] = "Qty: <b>{$qty}</b>";
         $lines[] = "";
         $lines[] = "<b>Materials LOW after deduction:</b>";
 
         foreach ($lowAfter as $row) {
-            $lines[] = "- {$row['name']} ({$row['unit']}): after {$row['after_stock']} (threshold {$row['threshold']})";
+            $lines[] = "- " . e($row['name']) . " ({$row['unit']}): after {$row['after_stock']} (threshold {$row['threshold']})";
         }
 
         return implode("\n", $lines);

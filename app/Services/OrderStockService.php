@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
+use App\Exceptions\InsufficientStockException;
 use App\Models\Material;
 use App\Models\Product;
 use App\Models\StockLog;
-use Illuminate\Support\Facades\DB;
 
 class OrderStockService
 {
@@ -64,6 +64,10 @@ class OrderStockService
      * - warn if sufficient but afterStock <= threshold for any item
      * - success if all afterStock > threshold
      *
+     * When $lock is true the material rows are read with a row lock. This must
+     * be used inside a database transaction so the stock that was checked cannot
+     * change before it is deducted.
+     *
      * Returns:
      * [
      *   'status' => 'success'|'warning'|'blocked',
@@ -72,15 +76,21 @@ class OrderStockService
      *   'after_map' => [material_id => afterStock]
      * ]
      */
-    public function checkStock(array $requirements): array
+    public function checkStock(array $requirements, bool $lock = false): array
     {
         $insufficient = [];
         $lowAfter = [];
         $afterMap = [];
 
-        // Refresh materials from DB to ensure latest stock
+        // Read the latest stock from the database (locked when requested)
         $materialIds = array_keys($requirements);
-        $materials = Material::whereIn('id', $materialIds)->get()->keyBy('id');
+        $query = Material::with('unit')->whereIn('id', $materialIds);
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        $materials = $query->get()->keyBy('id');
 
         foreach ($requirements as $materialId => $row) {
             /** @var Material $m */
@@ -145,13 +155,15 @@ class OrderStockService
 
     /**
      * Deduct stock and create stock logs (transaction handled outside).
+     *
+     * @throws InsufficientStockException when a material cannot cover the requirement
      */
     public function deductStock(array $requirements, int $userId, ?int $orderId = null, string $reason = 'Order placed'): void
     {
         $materialIds = array_keys($requirements);
 
-        // Lock rows for update to avoid race
-        $materials = Material::whereIn('id', $materialIds)->lockForUpdate()->get()->keyBy('id');
+        // Lock rows for update to avoid race conditions
+        $materials = Material::with('unit')->whereIn('id', $materialIds)->lockForUpdate()->get()->keyBy('id');
 
         foreach ($requirements as $materialId => $row) {
             /** @var Material $m */
@@ -163,7 +175,14 @@ class OrderStockService
             $after = round($before - $required, 3);
 
             if ($after < 0) {
-                throw new \Exception("Insufficient stock for material ID: {$m->id}");
+                throw new InsufficientStockException([[
+                    'material_id' => $m->id,
+                    'name' => $m->name,
+                    'unit' => $m->unit?->symbol ?? '',
+                    'required' => round($required, 3),
+                    'stock' => round($before, 3),
+                    'short_by' => round($required - $before, 3),
+                ]]);
             }
 
             $m->stock = $after;
