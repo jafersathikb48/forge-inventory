@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Material;
+use App\Services\OrderStockService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ProductBomController extends Controller
 {
-    public function index(Product $product)
+    public function index(Product $product, OrderStockService $stockService)
     {
         $product->load(['materials.unit', 'materials.components.childMaterial.unit']);
 
@@ -17,9 +18,17 @@ class ProductBomController extends Controller
             ->orderBy('name')
             ->get();
 
-        // Expanded requirements preview (flatten composite children into raw list)
-        // Output format: material_id => ['name'=>..., 'unit'=>..., 'qty'=>...]
-        $expanded = $this->computeExpandedRequirements($product);
+        // Expanded requirements preview (composite children flattened into a raw list).
+        // Uses the same expansion as order placement so the preview always matches.
+        $expanded = collect($stockService->computeRequirements($product, 1.0))
+            ->map(fn ($row) => [
+                'id' => $row['material']->id,
+                'name' => $row['material']->name,
+                'unit' => $row['material']->unit?->symbol ?? '',
+                'qty' => $row['required'],
+            ])
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->all();
 
         return view('products.bom.index', [
             'product' => $product,
@@ -50,60 +59,5 @@ class ProductBomController extends Controller
         $product->materials()->detach((int)$materialId);
 
         return redirect()->route('products.bom.index', $product)->with('success', 'BOM material removed successfully.');
-    }
-
-    /**
-     * Expand BOM for composite materials into raw materials.
-     * - If material is raw: add qty_per_product
-     * - If composite: add each child qty = qty_per_product * qty_per_parent
-     */
-    private function computeExpandedRequirements(Product $product): array
-    {
-        $expanded = [];
-
-        foreach ($product->materials as $m) {
-            $qtyPerProduct = (float) $m->pivot->qty_per_product;
-
-            if (!$m->is_composite) {
-                $expanded[$m->id] = $this->accumulate($expanded, $m->id, $m->name, $m->unit?->symbol, $qtyPerProduct);
-                continue;
-            }
-
-            // Composite: expand one level (we currently disallow composite children, so one level is enough)
-            foreach ($m->components as $comp) {
-                $child = $comp->childMaterial;
-                if (!$child) continue;
-
-                $childQty = $qtyPerProduct * (float)$comp->qty_per_parent;
-
-                $expanded[$child->id] = $this->accumulate(
-                    $expanded,
-                    $child->id,
-                    $child->name,
-                    $child->unit?->symbol,
-                    $childQty
-                );
-            }
-        }
-
-        // sort by name for display
-        uasort($expanded, fn($a, $b) => strcmp($a['name'], $b['name']));
-
-        return $expanded;
-    }
-
-    private function accumulate(array $expanded, int $id, string $name, ?string $unitSymbol, float $qty): array
-    {
-        if (!isset($expanded[$id])) {
-            return [
-                'id' => $id,
-                'name' => $name,
-                'unit' => $unitSymbol ?? '',
-                'qty' => round($qty, 3),
-            ];
-        }
-
-        $expanded[$id]['qty'] = round(((float)$expanded[$id]['qty']) + $qty, 3);
-        return $expanded[$id];
     }
 }
