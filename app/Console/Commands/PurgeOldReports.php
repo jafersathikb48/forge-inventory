@@ -8,11 +8,11 @@ use Illuminate\Console\Command;
 class PurgeOldReports extends Command
 {
     protected $signature = 'reports:purge-old';
-    protected $description = 'Delete reports older than 6 months (DB + files)';
+    protected $description = 'Delete reports older than the configured retention period (DB + files)';
 
     public function handle(ReportService $service): int
     {
-        $deleted = $service->purgeOlderThanSixMonths();
+        $deleted = $service->purgeExpired();
 
         $this->info("Old reports purged: {$deleted}");
 

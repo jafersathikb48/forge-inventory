@@ -16,12 +16,7 @@ class GenerateDailyReport extends Command
 
         $report = $service->generateDaily($date, null, true);
 
-        // Ensure clean printing even if report_date is Carbon
-        $reportDate = $report->report_date instanceof \Carbon\Carbon
-            ? $report->report_date->toDateString()
-            : (string) $report->report_date;
-
-        $this->info("Daily report generated: {$reportDate}");
+        $this->info('Daily report generated: ' . $report->report_date->toDateString());
 
         return Command::SUCCESS;
     }

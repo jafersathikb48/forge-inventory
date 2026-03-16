@@ -29,14 +29,16 @@ class ReportController extends Controller
             ->with('success', "Report generated for {$dateYmd} and sent to Telegram (if chat_id set).");
     }
 
-    public function download(Report $report)
+    public function download(Report $report, ReportService $service)
     {
-        if (!$report->file_path || !Storage::disk('public')->exists($report->file_path)) {
+        $disk = $service->locateDisk($report->file_path);
+
+        if (!$disk) {
             return redirect()->route('reports.index')->with('error', 'Report file not found.');
         }
 
-        $downloadName = "Daily-Report-{$report->report_date}.pdf";
+        $downloadName = 'Daily-Report-' . $report->report_date->format('Y-m-d') . '.pdf';
 
-        return Storage::disk('public')->download($report->file_path, $downloadName);
+        return Storage::disk($disk)->download($report->file_path, $downloadName);
     }
 }

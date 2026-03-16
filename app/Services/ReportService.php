@@ -43,13 +43,15 @@ class ReportService
             'lowMaterials' => $lowMaterials,
         ])->setPaper('a4', 'portrait');
 
+        $disk = $this->disk();
         $filename = "daily-report-{$dateYmd}.pdf";
         $folder = "reports/{$dateYmd}";
         $relativePath = "{$folder}/{$filename}";
-        $absolutePath = Storage::disk('public')->path($relativePath);
 
-        Storage::disk('public')->makeDirectory($folder);
-        Storage::disk('public')->put($relativePath, $pdf->output());
+        Storage::disk($disk)->makeDirectory($folder);
+        Storage::disk($disk)->put($relativePath, $pdf->output());
+
+        $absolutePath = Storage::disk($disk)->path($relativePath);
 
         $report = DB::transaction(function () use ($dateYmd, $generatedByUserId, $relativePath) {
             $existing = Report::where('report_date', $dateYmd)->first();
@@ -74,25 +76,63 @@ class ReportService
         return $report;
     }
 
-    public function purgeOlderThanSixMonths(): int
+    /**
+     * Name of the disk that stores generated reports.
+     */
+    public function disk(): string
     {
-        $cutoffDate = now()->subMonths(6)->startOfDay();
+        return config('inventory.reports.disk', 'local');
+    }
+
+    /**
+     * Find the disk that holds a stored report file. Reports created by earlier
+     * versions lived on the legacy public disk, so it is checked as a fallback.
+     */
+    public function locateDisk(?string $path): ?string
+    {
+        if (!$path) {
+            return null;
+        }
+
+        $candidates = array_unique(array_filter([
+            $this->disk(),
+            config('inventory.reports.legacy_disk'),
+        ]));
+
+        foreach ($candidates as $disk) {
+            if (Storage::disk($disk)->exists($path)) {
+                return $disk;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Delete reports (database rows and files) older than the retention period.
+     */
+    public function purgeExpired(?int $months = null): int
+    {
+        $months ??= (int) config('inventory.reports.retention_months', 6);
+
+        $cutoffDate = now()->subMonths($months)->startOfDay();
         $oldReports = Report::where('report_date', '<', $cutoffDate->toDateString())->get();
 
         $deleted = 0;
 
         foreach ($oldReports as $r) {
-            if ($r->file_path && Storage::disk('public')->exists($r->file_path)) {
-                Storage::disk('public')->delete($r->file_path);
+            $disk = $this->locateDisk($r->file_path);
+
+            if ($disk) {
+                Storage::disk($disk)->delete($r->file_path);
 
                 $dir = dirname($r->file_path);
                 try {
-                    $files = Storage::disk('public')->files($dir);
-                    if (count($files) === 0) {
-                        Storage::disk('public')->deleteDirectory($dir);
+                    if (count(Storage::disk($disk)->files($dir)) === 0) {
+                        Storage::disk($disk)->deleteDirectory($dir);
                     }
                 } catch (\Throwable $e) {
-                    // ignore
+                    // Directory cleanup is best effort
                 }
             }
 
