@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class ProfileController extends Controller
 {
@@ -23,8 +24,8 @@ class ProfileController extends Controller
 
         $rules = [
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:180'],
-            'password' => ['nullable', 'string', 'min:6', 'max:100', 'confirmed'],
+            'email' => ['required', 'email', 'max:180', Rule::unique('users', 'email')->ignore($user->id)],
+            'password' => ['nullable', 'string', 'max:100', 'confirmed', Password::defaults()],
         ];
 
         // Only Admin/Super Admin can update telegram_chat_id
