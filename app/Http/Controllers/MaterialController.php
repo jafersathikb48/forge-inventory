@@ -85,6 +85,19 @@ class MaterialController extends Controller
 
         $data['is_composite'] = (bool) ($data['is_composite'] ?? false);
 
+        // Keep the composite structure consistent (components are always raw materials)
+        if ($data['is_composite'] && $material->usedInComposites()->exists()) {
+            return back()->withInput()->withErrors([
+                'is_composite' => 'This material is a component of another composite and cannot become composite itself.',
+            ]);
+        }
+
+        if (!$data['is_composite'] && $material->components()->exists()) {
+            return back()->withInput()->withErrors([
+                'is_composite' => 'Remove this material\'s components before turning off Composite.',
+            ]);
+        }
+
         // Replace image if provided
         if ($request->hasFile('image')) {
             if ($material->image_path && Storage::disk('public')->exists($material->image_path)) {
@@ -101,11 +114,12 @@ class MaterialController extends Controller
     public function destroy(Material $material)
     {
         try {
+            // Delete the record first: if it is still referenced the delete fails and the image is kept
+            $material->delete();
+
             if ($material->image_path && Storage::disk('public')->exists($material->image_path)) {
                 Storage::disk('public')->delete($material->image_path);
             }
-
-            $material->delete();
 
             return redirect()->route('materials.index')->with('success', 'Material deleted successfully.');
         } catch (\Throwable $e) {

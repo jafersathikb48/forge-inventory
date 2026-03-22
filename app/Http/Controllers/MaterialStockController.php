@@ -26,8 +26,8 @@ class MaterialStockController extends Controller
             $locked = Material::whereKey($material->id)->lockForUpdate()->firstOrFail();
 
             $before = (float) $locked->stock;
-            $qty = (float) $data['qty'];
-            $after = $before + $qty;
+            $qty = round((float) $data['qty'], 3);
+            $after = round($before + $qty, 3);
 
             $locked->stock = $after;
             $locked->save();
