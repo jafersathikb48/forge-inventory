@@ -37,7 +37,7 @@ require __DIR__.'/auth.php';
 Route::middleware(['auth'])->group(function () {
 
     /**
-     * PROFILE (fix for Breeze nav)
+     * PROFILE
      */
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
