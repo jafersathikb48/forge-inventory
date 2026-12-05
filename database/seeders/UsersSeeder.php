@@ -13,12 +13,7 @@ class UsersSeeder extends Seeder
         $password = config('inventory.seeder_password');
 
         if (!$password) {
-            if (app()->environment('production')) {
-                throw new \RuntimeException('Set SEEDER_PASSWORD in .env before seeding users in production.');
-            }
-
-            // Local development convenience only
-            $password = 'password';
+            throw new \RuntimeException('Set SEEDER_PASSWORD in .env before seeding users.');
         }
 
         $passwordHash = Hash::make($password);

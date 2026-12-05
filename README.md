@@ -48,7 +48,7 @@ Stock checks and deductions run inside a database transaction with row locks, so
 | Authorization | spatie/laravel-permission |
 | PDF generation | barryvdh/laravel-dompdf |
 | Frontend | Blade, Tailwind CSS 3, Alpine.js, Vite, Chart.js (CDN) |
-| Database | Any database supported by Laravel (SQLite by default; MySQL, MariaDB, PostgreSQL and SQL Server are configured in `config/database.php`) |
+| Database | MySQL (the automated tests use in-memory SQLite; other databases supported by Laravel are configured in `config/database.php`) |
 | Testing | PHPUnit |
 
 ## Architecture
@@ -94,7 +94,7 @@ A product BOM line points at a material. A raw material is used as-is; a composi
 - PHP 8.2 or newer with the extensions required by Laravel
 - Composer
 - Node.js and npm
-- A database supported by Laravel
+- A MySQL database
 
 ### Installation
 
@@ -107,13 +107,7 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Configure the database in `.env`. For the default SQLite setup, create the database file first:
-
-```bash
-touch database/database.sqlite
-```
-
-Then create the schema, seed the roles and demo users, link public storage and build the frontend:
+Create an empty MySQL database (for example `forge_inventory`) and set the `DB_*` values in `.env`. Then create the schema, seed the roles and demo users, link public storage and build the frontend:
 
 ```bash
 php artisan migrate --seed
@@ -134,7 +128,7 @@ Settings are read from `.env` (see `.env.example`).
 | `TELEGRAM_BOT_TOKEN` | Optional. Enables Telegram alerts and report delivery for users with a Telegram chat ID |
 | `REPORTS_DISK` | Disk used to store report PDFs (default `local`, which is private) |
 | `REPORTS_RETENTION_MONTHS` | Months to keep reports before they are purged (default `6`) |
-| `SEEDER_PASSWORD` | Password for the demo accounts. Required when seeding in production; if unset in other environments the seeder uses `password` |
+| `SEEDER_PASSWORD` | Password for the demo accounts. Required in every environment before running the user seeder |
 
 The seeder creates `owner@forge-inventory.local` (Super Admin), `admin@forge-inventory.local` (Admin) and `operator@forge-inventory.local` (Operator). **Change these credentials before using the system for real data.**
 
@@ -200,11 +194,11 @@ The tests use an in-memory SQLite database (see `phpunit.xml`) and cover authent
 
 - Dashboard charts load Chart.js from a CDN, so they need internet access.
 - Automated tests cover authentication, profile updates and the BOM and stock logic; reports, notifications and Telegram delivery have no automated tests.
-- The seeded demo accounts use a shared demo password unless `SEEDER_PASSWORD` is set.
+- The user seeder requires an explicitly configured `SEEDER_PASSWORD`.
 
 ## License
 
-Released under the [MIT License](LICENSE). The Forge Inventory name and logo belong to their owner and are not covered by the MIT License.
+Released under the [MIT License](LICENSE).
 
 ## Author
 
