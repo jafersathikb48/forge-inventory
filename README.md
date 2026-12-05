@@ -51,7 +51,7 @@ around this block. Log in with a seeded demo account and use sample data only.
 
 ## Tech Stack
 
-| Area | Technology |
+| Area | Tools |
 |---|---|
 | Language and framework | PHP 8.2+, Laravel 12 |
 | Authorization | spatie/laravel-permission |
