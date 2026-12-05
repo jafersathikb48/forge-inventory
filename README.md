@@ -34,20 +34,11 @@ Stock checks and deductions run inside a database transaction with row locks, so
 | **Role-based access** | Three roles (Operator, Admin, Super Admin) backed by granular permissions via Spatie Laravel Permission. |
 | **Users and ownership** | Super Admins manage users. The earliest Super Admin is the owner, cannot be deleted or demoted, and can transfer ownership to another Super Admin. |
 
-<!--
-SCREENSHOTS: add your own images to docs/images/, then remove the comment markers
-around this block. Log in with a seeded demo account and use sample data only.
-
 ## Screenshots
 
-| Dashboard | Product BOM preview |
-|---|---|
-| <img src="docs/images/dashboard.png" alt="Dashboard with today's orders, low-stock materials and charts"> | <img src="docs/images/product-bom.png" alt="BOM screen showing expanded raw-material requirements"> |
+> Forge Inventory dashboard preview.
 
-| Order blocked for insufficient stock | Daily PDF report |
-|---|---|
-| <img src="docs/images/order-blocked.png" alt="Order placement blocked because a material is short"> | <img src="docs/images/daily-report.png" alt="Generated daily report PDF"> |
--->
+<img src="docs/images/dashboard.png" alt="Dashboard with today's order counts, order status chart and low-stock panel">
 
 ## Tech Stack
 
