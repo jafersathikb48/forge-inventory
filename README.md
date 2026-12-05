@@ -204,7 +204,7 @@ The tests use an in-memory SQLite database (see `phpunit.xml`) and cover authent
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE). The Forge Inventory name and logo belong to their owner and are not covered by the MIT License.
 
 ## Author
 
