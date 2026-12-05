@@ -64,6 +64,8 @@ around this block. Log in with a seeded demo account and use sample data only.
 
 The application follows the standard Laravel MVC layout, with business rules kept in service classes.
 
+### Project Structure
+
 ```text
 app/
 ├── Console/Commands/      reports:generate-daily, reports:purge-old
