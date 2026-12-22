@@ -13,7 +13,6 @@ class DashboardController extends Controller
         $todayStart = now()->startOfDay();
         $todayEnd = now()->endOfDay();
 
-        // Orders today
         $ordersTodayQuery = Order::whereBetween('placed_at', [$todayStart, $todayEnd]);
 
         $ordersTodayTotal = (clone $ordersTodayQuery)->count();
@@ -31,7 +30,6 @@ class DashboardController extends Controller
             ->limit(10)
             ->get();
 
-        // Low stock materials
         $lowMaterialsQuery = Material::with('unit')
             ->lowStock()
             ->orderByRaw('(threshold - stock) DESC');

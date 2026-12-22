@@ -24,7 +24,6 @@ class OrderController extends Controller
 
         $query = Order::with(['user', 'items.product'])->orderByDesc('placed_at');
 
-        // Filter by status
         $allowedStatuses = ['Received', 'In Progress', 'Completed', 'Dispatched'];
         if ($status && in_array($status, $allowedStatuses, true)) {
             $query->where('status', $status);
@@ -37,7 +36,6 @@ class OrderController extends Controller
                 $end = now()->endOfDay();
                 $query->whereBetween('placed_at', [$start, $end]);
             } else {
-                // Attempt parse YYYY-MM-DD
                 try {
                     $start = Carbon::createFromFormat('Y-m-d', $date)->startOfDay();
                     $end = Carbon::createFromFormat('Y-m-d', $date)->endOfDay();

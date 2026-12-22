@@ -54,7 +54,6 @@ class ProductBomController extends Controller
         }
 
         DB::transaction(function () use ($product, $data) {
-            // Upsert pivot row
             $product->materials()->syncWithoutDetaching([
                 (int) $data['material_id'] => ['qty_per_product' => $data['qty_per_product']],
             ]);

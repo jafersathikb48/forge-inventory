@@ -9,7 +9,6 @@ class OwnershipService
 {
     /**
      * Owner = earliest created user who has role Super Admin.
-     * This assumes you seeded first Super Admin in Phase 2.
      */
     public function getOwner(): ?User
     {

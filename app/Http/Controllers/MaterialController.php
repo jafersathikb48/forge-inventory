@@ -42,7 +42,7 @@ class MaterialController extends Controller
             'threshold' => ['required', 'numeric', 'decimal:0,3', 'min:0', 'max:999999999'],
             'is_composite' => ['nullable', 'boolean'],
 
-            // Additional client requirement: images must be uploaded
+            // Images are required for new materials
             'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
@@ -52,7 +52,6 @@ class MaterialController extends Controller
             return back()->withInput()->withErrors($error);
         }
 
-        // Save image
         $path = $request->file('image')->store('materials', 'public');
         $data['image_path'] = $path;
 
@@ -86,7 +85,6 @@ class MaterialController extends Controller
             'original_stock' => ['required', 'numeric'],
             'is_composite' => ['nullable', 'boolean'],
 
-            // update image optional
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
