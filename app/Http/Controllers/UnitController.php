@@ -42,8 +42,8 @@ class UnitController extends Controller
     public function update(Request $request, Unit $unit)
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:100', 'unique:units,name,' . $unit->id],
-            'symbol' => ['required', 'string', 'max:30', 'unique:units,symbol,' . $unit->id],
+            'name' => ['required', 'string', 'max:100', 'unique:units,name,'.$unit->id],
+            'symbol' => ['required', 'string', 'max:30', 'unique:units,symbol,'.$unit->id],
             'allow_decimal' => ['nullable', 'boolean'],
         ]);
 
@@ -59,6 +59,7 @@ class UnitController extends Controller
         // If any materials use this unit, restrict by DB (restrictOnDelete).
         try {
             $unit->delete();
+
             return redirect()->route('units.index')->with('success', 'Unit deleted successfully.');
         } catch (\Throwable $e) {
             return redirect()->route('units.index')->with('error', 'Cannot delete this unit because it is in use by materials.');

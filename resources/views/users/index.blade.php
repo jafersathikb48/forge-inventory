@@ -81,10 +81,12 @@
                                         <td class="py-3 text-right">
                                             <div class="inline-flex items-center gap-2">
                                                 @can('users.update')
-                                                    <a href="{{ route('users.edit', $u) }}"
-                                                       class="px-3 py-1 rounded bg-gray-100 hover:bg-gray-200">
-                                                        Edit
-                                                    </a>
+                                                    @if(! $isOwner || (int) auth()->id() === (int) $owner->id)
+                                                        <a href="{{ route('users.edit', $u) }}"
+                                                           class="px-3 py-1 rounded bg-gray-100 hover:bg-gray-200">
+                                                            Edit
+                                                        </a>
+                                                    @endif
                                                 @endcan
 
                                                 @can('users.delete')

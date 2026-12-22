@@ -25,6 +25,7 @@ class UserManagementController extends Controller
     public function create()
     {
         $roles = ['Operator', 'Admin', 'Super Admin'];
+
         return view('users.create', compact('roles'));
     }
 
@@ -62,6 +63,10 @@ class UserManagementController extends Controller
         $roles = ['Operator', 'Admin', 'Super Admin'];
         $isOwner = $ownership->isOwner($user);
 
+        if ($isOwner && ! $ownership->isOwner(request()->user())) {
+            return redirect()->route('users.index')->with('error', 'Only the owner can edit the owner account.');
+        }
+
         return view('users.edit', compact('user', 'roles', 'isOwner'));
     }
 
@@ -76,6 +81,12 @@ class UserManagementController extends Controller
             'role' => ['required', Rule::in($roles)],
             'telegram_chat_id' => ['nullable', 'string', 'max:80'],
         ]);
+
+        // Only the owner can change the owner's account, so another Super Admin
+        // cannot take it over by changing its email or password
+        if ($ownership->isOwner($user) && ! $ownership->isOwner($request->user())) {
+            return back()->with('error', 'Only the owner can edit the owner account.');
+        }
 
         // Owner cannot be demoted away from Super Admin
         if ($ownership->isOwner($user) && $data['role'] !== 'Super Admin') {
@@ -98,7 +109,7 @@ class UserManagementController extends Controller
         $user->email = $data['email'];
         $user->telegram_chat_id = $data['telegram_chat_id'] ?? null;
 
-        if (!empty($data['password'])) {
+        if (! empty($data['password'])) {
             $user->password = Hash::make($data['password']);
         }
 
@@ -113,7 +124,7 @@ class UserManagementController extends Controller
     {
         $authUser = $request->user();
 
-        if ((int)$authUser->id === (int)$user->id) {
+        if ((int) $authUser->id === (int) $user->id) {
             return back()->with('error', 'You cannot delete your own account.');
         }
 
@@ -128,6 +139,7 @@ class UserManagementController extends Controller
 
         try {
             $user->delete();
+
             return redirect()->route('users.index')->with('success', 'User deleted successfully.');
         } catch (\Throwable $e) {
             return back()->with('error', 'Cannot delete user because it is referenced by orders/reports or other records.');
@@ -139,7 +151,7 @@ class UserManagementController extends Controller
         $owner = $ownership->getOwner();
 
         $targets = User::role('Super Admin')
-            ->when($owner, fn($q) => $q->where('id', '!=', $owner->id))
+            ->when($owner, fn ($q) => $q->where('id', '!=', $owner->id))
             ->orderBy('name')
             ->get();
 
@@ -157,15 +169,15 @@ class UserManagementController extends Controller
 
         $owner = $ownership->getOwner();
 
-        if (!$owner) {
+        if (! $owner) {
             return back()->with('error', 'Owner not found.');
         }
 
-        if ((int)$request->user()->id !== (int)$owner->id) {
+        if ((int) $request->user()->id !== (int) $owner->id) {
             return back()->with('error', 'Only the current owner can transfer ownership.');
         }
 
-        $target = User::findOrFail((int)$data['target_user_id']);
+        $target = User::findOrFail((int) $data['target_user_id']);
 
         try {
             $ownership->transferOwnership($owner, $target);

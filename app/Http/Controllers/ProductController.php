@@ -53,7 +53,7 @@ class ProductController extends Controller
     public function update(Request $request, Product $product)
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:180', 'unique:products,name,' . $product->id],
+            'name' => ['required', 'string', 'max:180', 'unique:products,name,'.$product->id],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
@@ -73,11 +73,12 @@ class ProductController extends Controller
     public function destroy(Product $product)
     {
         try {
+            // Delete the record first: if orders still reference it the delete fails and the image is kept
+            $product->delete();
+
             if ($product->image_path && Storage::disk('public')->exists($product->image_path)) {
                 Storage::disk('public')->delete($product->image_path);
             }
-
-            $product->delete();
 
             return redirect()->route('products.index')->with('success', 'Product deleted successfully.');
         } catch (\Throwable $e) {

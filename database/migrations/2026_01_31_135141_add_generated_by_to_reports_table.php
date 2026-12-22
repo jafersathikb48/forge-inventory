@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('reports', function (Blueprint $table) {
-            if (!Schema::hasColumn('reports', 'generated_by')) {
+            if (! Schema::hasColumn('reports', 'generated_by')) {
                 $table->unsignedBigInteger('generated_by')->nullable()->after('file_path');
 
                 $table->foreign('generated_by')

@@ -33,11 +33,11 @@ class ReportController extends Controller
     {
         $disk = $service->locateDisk($report->file_path);
 
-        if (!$disk) {
+        if (! $disk) {
             return redirect()->route('reports.index')->with('error', 'Report file not found.');
         }
 
-        $downloadName = 'Daily-Report-' . $report->report_date->format('Y-m-d') . '.pdf';
+        $downloadName = 'Daily-Report-'.$report->report_date->format('Y-m-d').'.pdf';
 
         return Storage::disk($disk)->download($report->file_path, $downloadName);
     }

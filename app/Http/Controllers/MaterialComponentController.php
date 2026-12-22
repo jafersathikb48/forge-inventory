@@ -11,7 +11,7 @@ class MaterialComponentController extends Controller
     public function index(Material $material)
     {
         // Only composites should be managed here
-        if (!$material->is_composite) {
+        if (! $material->is_composite) {
             return redirect()->route('materials.show', $material)
                 ->with('error', 'This material is not marked as composite. Enable "Composite" first.');
         }
@@ -37,25 +37,31 @@ class MaterialComponentController extends Controller
 
     public function store(Request $request, Material $material)
     {
-        if (!$material->is_composite) {
+        if (! $material->is_composite) {
             return redirect()->route('materials.show', $material)
                 ->with('error', 'This material is not marked as composite. Enable "Composite" first.');
         }
 
         $data = $request->validate([
             'child_material_id' => ['required', 'integer', 'exists:materials,id'],
-            'qty_per_parent' => ['required', 'numeric', 'gt:0'],
+            'qty_per_parent' => ['required', 'numeric', 'decimal:0,3', 'min:0.001', 'max:999999'],
         ]);
 
-        if ((int)$data['child_material_id'] === (int)$material->id) {
+        if ((int) $data['child_material_id'] === (int) $material->id) {
             return back()->with('error', 'Child material cannot be the same as parent.');
         }
 
-        $child = Material::findOrFail($data['child_material_id']);
+        $child = Material::with('unit')->findOrFail($data['child_material_id']);
 
         // Safety: do not allow composite as child in this version (avoids deep cycles)
         if ($child->is_composite) {
             return back()->with('error', 'Composite child materials are not allowed. Choose a raw material.');
+        }
+
+        if ($child->unit && ! $child->unit->accepts((float) $data['qty_per_parent'])) {
+            return back()->withInput()->withErrors([
+                'qty_per_parent' => "The quantity must be a whole number for unit {$child->unit->symbol}.",
+            ]);
         }
 
         // Upsert (if exists, update qty)
@@ -76,7 +82,7 @@ class MaterialComponentController extends Controller
     public function destroy(Material $material, MaterialComponent $component)
     {
         // Ensure the component belongs to the parent material (avoid deleting others)
-        if ((int)$component->parent_material_id !== (int)$material->id) {
+        if ((int) $component->parent_material_id !== (int) $material->id) {
             return redirect()->route('materials.components.index', $material)
                 ->with('error', 'Invalid component.');
         }

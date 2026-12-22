@@ -10,7 +10,7 @@ use RuntimeException;
 class InsufficientStockException extends RuntimeException
 {
     /**
-     * @param array<int, array<string, mixed>> $insufficient Rows describing each short material.
+     * @param  array<int, array<string, mixed>>  $insufficient  Rows describing each short material.
      */
     public function __construct(public readonly array $insufficient = [])
     {

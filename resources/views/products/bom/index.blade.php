@@ -163,8 +163,15 @@
                         <div class="mt-8">
                             <h3 class="font-semibold text-gray-800 mb-2">Expanded Requirements Preview</h3>
                             <p class="text-sm text-gray-500 mb-3">
-                                This preview flattens composite materials into raw materials. This is what Phase 7 uses for stock check/deduction.
+                                This preview flattens composite materials into raw materials. Order placement uses the same expansion for the stock check and deduction.
                             </p>
+
+                            @if(count($incomplete) > 0)
+                                <div class="mb-3 p-3 rounded bg-yellow-50 text-yellow-800 border border-yellow-200 text-sm">
+                                    These composite materials have no components, so orders for this product are refused until they are configured:
+                                    <b>{{ implode(', ', $incomplete) }}</b>
+                                </div>
+                            @endif
 
                             @if(count($expanded) === 0)
                                 <div class="p-3 rounded bg-gray-50 border text-gray-700">

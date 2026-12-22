@@ -26,6 +26,12 @@ class ProfileController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:180', Rule::unique('users', 'email')->ignore($user->id)],
             'password' => ['nullable', 'string', 'max:100', 'confirmed', Password::defaults()],
+            // Changing the email or password requires the current password
+            'current_password' => [
+                Rule::requiredIf(fn () => $request->filled('password') || $request->input('email') !== $user->email),
+                'nullable',
+                'current_password',
+            ],
         ];
 
         // Only Admin/Super Admin can update telegram_chat_id
@@ -45,7 +51,7 @@ class ProfileController extends Controller
             $user->telegram_chat_id = null;
         }
 
-        if (!empty($data['password'])) {
+        if (! empty($data['password'])) {
             $user->password = Hash::make($data['password']);
         }
 

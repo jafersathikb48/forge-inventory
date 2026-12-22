@@ -1,23 +1,19 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Auth;
-
 use App\Http\Controllers\DashboardController;
-
-use App\Http\Controllers\UnitController;
+use App\Http\Controllers\MaterialComponentController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\MaterialStockController;
-use App\Http\Controllers\MaterialComponentController;
-
-use App\Http\Controllers\ProductController;
-use App\Http\Controllers\ProductBomController;
-
-use App\Http\Controllers\OrderController;
-use App\Http\Controllers\ReportController;
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ProductBomController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\UnitController;
+use App\Http\Controllers\UserManagementController;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 
 /**
  * Public routes
@@ -26,6 +22,7 @@ Route::get('/', function () {
     if (Auth::check()) {
         return redirect()->route('dashboard');
     }
+
     return redirect()->route('login');
 });
 

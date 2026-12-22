@@ -20,6 +20,7 @@
                     <form method="POST" action="{{ route('materials.update', $material) }}" enctype="multipart/form-data" class="space-y-4">
                         @csrf
                         @method('PUT')
+                        <input type="hidden" name="original_stock" value="{{ $material->stock }}">
 
                         <div>
                             <label class="block text-sm font-medium text-gray-700">Name</label>

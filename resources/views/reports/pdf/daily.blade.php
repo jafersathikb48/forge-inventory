@@ -68,7 +68,7 @@
     <div class="section">
         <h2>Materials Stock</h2>
         <div class="muted" style="margin-bottom: 8px;">
-            Low-stock definition: stock <= threshold
+            Low-stock definition: stock <= threshold (raw materials only)
         </div>
 
         <table>
@@ -84,7 +84,7 @@
             <tbody>
                 @foreach($materials as $m)
                     @php
-                        $isLow = ((float)$m->stock <= (float)$m->threshold);
+                        $isLow = $m->is_low;
                     @endphp
                     <tr>
                         <td>{{ $m->name }}</td>

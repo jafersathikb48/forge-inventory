@@ -31,6 +31,7 @@ class ProfileTest extends TestCase
             ->put('/profile', [
                 'name' => 'Test User',
                 'email' => 'test@example.com',
+                'current_password' => 'password',
             ]);
 
         $response
@@ -86,6 +87,7 @@ class ProfileTest extends TestCase
             ->put('/profile', [
                 'name' => $user->name,
                 'email' => $user->email,
+                'current_password' => 'password',
                 'password' => 'new-password-123',
                 'password_confirmation' => 'new-password-123',
             ]);
@@ -95,5 +97,39 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertTrue(Hash::check('new-password-123', $user->fresh()->password));
+    }
+
+    public function test_changing_the_password_requires_the_current_password(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from('/profile')
+            ->put('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'current_password' => 'wrong-password',
+                'password' => 'new-password-123',
+                'password_confirmation' => 'new-password-123',
+            ])
+            ->assertSessionHasErrors('current_password');
+
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
+    }
+
+    public function test_changing_the_email_requires_the_current_password(): void
+    {
+        $user = User::factory()->create();
+        $original = $user->email;
+
+        $this->actingAs($user)
+            ->from('/profile')
+            ->put('/profile', [
+                'name' => $user->name,
+                'email' => 'someone-else@example.com',
+            ])
+            ->assertSessionHasErrors('current_password');
+
+        $this->assertSame($original, $user->fresh()->email);
     }
 }

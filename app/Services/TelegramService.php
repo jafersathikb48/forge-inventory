@@ -11,7 +11,7 @@ class TelegramService
     {
         $token = $this->token();
 
-        if (!$token || !$chatId) {
+        if (! $token || ! $chatId) {
             return;
         }
 
@@ -23,7 +23,7 @@ class TelegramService
                 'disable_web_page_preview' => true,
             ]);
         } catch (\Exception $e) {
-            Log::error('Telegram API error: ' . $e->getMessage());
+            Log::error('Telegram API error: '.$e->getMessage());
         }
     }
 
@@ -34,11 +34,11 @@ class TelegramService
     {
         $token = $this->token();
 
-        if (!$token || !$chatId) {
+        if (! $token || ! $chatId) {
             return;
         }
 
-        if (!is_file($fileAbsolutePath)) {
+        if (! is_file($fileAbsolutePath)) {
             return;
         }
 
@@ -51,7 +51,7 @@ class TelegramService
                     'parse_mode' => 'HTML',
                 ]);
         } catch (\Exception $e) {
-            Log::error('Telegram API error: ' . $e->getMessage());
+            Log::error('Telegram API error: '.$e->getMessage());
         }
     }
 

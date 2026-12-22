@@ -62,11 +62,19 @@ class Material extends Model
     }
 
     /**
-     * Convenience helper: LOW if stock <= threshold.
-     * (Used in controllers/views later.)
+     * LOW if stock <= threshold. Composite materials are never low: orders
+     * deduct their components, not the composite's own stock.
      */
     public function getIsLowAttribute(): bool
     {
-        return (float) $this->stock <= (float) $this->threshold;
+        return ! $this->is_composite && (float) $this->stock <= (float) $this->threshold;
+    }
+
+    /**
+     * Raw materials whose stock is at or below their threshold.
+     */
+    public function scopeLowStock($query)
+    {
+        return $query->where('is_composite', false)->whereColumn('stock', '<=', 'threshold');
     }
 }

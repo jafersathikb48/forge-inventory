@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use App\Models\User;
 
 class UsersSeeder extends Seeder
 {
@@ -12,7 +12,7 @@ class UsersSeeder extends Seeder
     {
         $password = config('inventory.seeder_password');
 
-        if (!$password) {
+        if (! $password) {
             throw new \RuntimeException('Set SEEDER_PASSWORD in .env before seeding users.');
         }
 

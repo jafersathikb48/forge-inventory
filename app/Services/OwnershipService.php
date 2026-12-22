@@ -22,7 +22,8 @@ class OwnershipService
     public function isOwner(User $user): bool
     {
         $owner = $this->getOwner();
-        return $owner && ((int)$owner->id === (int)$user->id);
+
+        return $owner && ((int) $owner->id === (int) $user->id);
     }
 
     /**
@@ -33,15 +34,15 @@ class OwnershipService
      */
     public function transferOwnership(User $currentOwner, User $targetSuperAdmin): void
     {
-        if (!$this->isOwner($currentOwner)) {
+        if (! $this->isOwner($currentOwner)) {
             throw new \RuntimeException('Only current owner can transfer ownership.');
         }
 
-        if (!$targetSuperAdmin->hasRole('Super Admin')) {
+        if (! $targetSuperAdmin->hasRole('Super Admin')) {
             throw new \RuntimeException('Target user must be a Super Admin.');
         }
 
-        if ((int)$currentOwner->id === (int)$targetSuperAdmin->id) {
+        if ((int) $currentOwner->id === (int) $targetSuperAdmin->id) {
             throw new \RuntimeException('Cannot transfer ownership to same user.');
         }
 
@@ -50,9 +51,12 @@ class OwnershipService
             $tmp = $currentOwner->created_at;
 
             $currentOwner->created_at = $targetSuperAdmin->created_at;
+            $currentOwner->is_owner = false;
             $currentOwner->save();
 
             $targetSuperAdmin->created_at = $tmp;
+            $targetSuperAdmin->is_owner = true;
+            $targetSuperAdmin->ownership_transferred_at = now();
             $targetSuperAdmin->save();
         });
     }

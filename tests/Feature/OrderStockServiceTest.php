@@ -5,11 +5,14 @@ namespace Tests\Feature;
 use App\Exceptions\InsufficientStockException;
 use App\Models\Material;
 use App\Models\MaterialComponent;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\StockLog;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\OrderStockService;
+use Database\Seeders\DemoDataSeeder;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -131,5 +134,34 @@ class OrderStockServiceTest extends TestCase
         }
 
         $this->assertEqualsWithDelta(5.0, (float) $angle->fresh()->stock, 0.0001);
+    }
+
+    public function test_demo_data_expands_assemblies_and_places_todays_orders(): void
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+        User::factory()->create()->assignRole('Operator');
+
+        $this->seed(DemoDataSeeder::class);
+
+        $product = Product::where('name', '2-Channel Wi-Fi Relay Controller')->firstOrFail();
+        $required = collect(app(OrderStockService::class)->computeRequirements($product, 1))
+            ->mapWithKeys(fn ($row) => [$row['material']->name => $row['required']]);
+
+        // The relay PCB assembly expands into its parts; the enclosure, screws and wire are direct
+        $this->assertEqualsWithDelta(2.0, $required['Songle SRD-05VDC-SL-C relay'], 0.0001);
+        $this->assertEqualsWithDelta(3.0, $required['2-pin screw terminal, 5.08 mm pitch'], 0.0001);
+        $this->assertEqualsWithDelta(4.0, $required['M3 × 8 mm pan head screw'], 0.0001);
+        $this->assertEqualsWithDelta(0.5, $required['22 AWG stranded hook-up wire'], 0.0001);
+        $this->assertFalse($required->has('Relay controller PCB assembly'));
+
+        // Five orders today: 26 sensor nodes and 15 relay controllers
+        $this->assertSame(5, Order::count());
+        $this->assertEqualsWithDelta(79.0, (float) Material::where('name', 'ESP32-WROOM-32E Wi-Fi/BLE module')->value('stock'), 0.0001);
+        $this->assertEqualsWithDelta(4.0, (float) Material::where('name', 'ABS enclosure 100 × 60 × 25 mm')->value('stock'), 0.0001);
+        $this->assertSame(3, Material::lowStock()->count());
+
+        // Running it again does not duplicate anything
+        $this->seed(DemoDataSeeder::class);
+        $this->assertSame(2, Product::count());
     }
 }

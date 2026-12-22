@@ -28,15 +28,18 @@ class OrderStockService
             $qtyPerProduct = (float) $bomMaterial->pivot->qty_per_product;
             $neededForOrder = $qtyPerProduct * $orderQty;
 
-            if (!$bomMaterial->is_composite) {
+            if (! $bomMaterial->is_composite) {
                 $this->accumulate($req, $bomMaterial, $neededForOrder);
+
                 continue;
             }
 
             // Composite expands into children
             foreach ($bomMaterial->components as $comp) {
                 $child = $comp->childMaterial;
-                if (!$child) continue;
+                if (! $child) {
+                    continue;
+                }
 
                 $childNeeded = $neededForOrder * (float) $comp->qty_per_parent;
                 $this->accumulate($req, $child, $childNeeded);
@@ -46,16 +49,57 @@ class OrderStockService
         return $req;
     }
 
+    /**
+     * Names of composite materials in the product BOM that have no components.
+     *
+     * A composite without components expands to nothing, so an order for the
+     * product would deduct no stock for that line. Orders are refused until
+     * the composite is configured.
+     *
+     * @return array<int, string>
+     */
+    public function incompleteComposites(Product $product): array
+    {
+        $product->loadMissing(['materials.components']);
+
+        return $product->materials
+            ->filter(fn (Material $m) => $m->is_composite && $m->components->isEmpty())
+            ->pluck('name')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Requirements that are not whole numbers for materials whose unit does
+     * not allow decimals, formatted as "name: qty symbol".
+     *
+     * @return array<int, string>
+     */
+    public function fractionalRequirements(array $requirements): array
+    {
+        $out = [];
+
+        foreach ($requirements as $row) {
+            $unit = $row['material']->unit;
+
+            if ($unit && ! $unit->accepts((float) $row['required'])) {
+                $out[] = "{$row['material']->name}: {$row['required']} {$unit->symbol}";
+            }
+        }
+
+        return $out;
+    }
+
     private function accumulate(array &$req, Material $material, float $qty): void
     {
-        if (!isset($req[$material->id])) {
+        if (! isset($req[$material->id])) {
             $req[$material->id] = [
                 'material' => $material,
                 'required' => 0.0,
             ];
         }
 
-        $req[$material->id]['required'] = round(((float)$req[$material->id]['required']) + $qty, 3);
+        $req[$material->id]['required'] = round(((float) $req[$material->id]['required']) + $qty, 3);
     }
 
     /**
@@ -95,7 +139,9 @@ class OrderStockService
         foreach ($requirements as $materialId => $row) {
             /** @var Material $m */
             $m = $materials[$materialId] ?? null;
-            if (!$m) continue;
+            if (! $m) {
+                continue;
+            }
 
             $required = (float) $row['required'];
             $stock = (float) $m->stock;
@@ -110,6 +156,7 @@ class OrderStockService
                     'stock' => round($stock, 3),
                     'short_by' => round($required - $stock, 3),
                 ];
+
                 continue;
             }
 
@@ -168,7 +215,9 @@ class OrderStockService
         foreach ($requirements as $materialId => $row) {
             /** @var Material $m */
             $m = $materials[$materialId] ?? null;
-            if (!$m) continue;
+            if (! $m) {
+                continue;
+            }
 
             $required = (float) $row['required'];
             $before = (float) $m->stock;

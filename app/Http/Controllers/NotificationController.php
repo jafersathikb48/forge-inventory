@@ -33,11 +33,11 @@ class NotificationController extends Controller
 
     public function markRead(Request $request, AppNotification $notification)
     {
-        if ((int)$notification->user_id !== (int)$request->user()->id) {
+        if ((int) $notification->user_id !== (int) $request->user()->id) {
             return redirect()->route('notifications.index')->with('error', 'Invalid notification.');
         }
 
-        if (!$notification->read_at) {
+        if (! $notification->read_at) {
             $notification->read_at = now();
             $notification->save();
         }

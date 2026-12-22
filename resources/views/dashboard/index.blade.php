@@ -72,57 +72,57 @@
         </div>
     </div>
 
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-
+    <!-- Chart.js is bundled by Vite (resources/js/app.js); module scripts run before DOMContentLoaded -->
     <script>
-        /* ---------- Donut Chart ---------- */
-        const donutLabels = @json($donutLabels);
-        const donutValues = @json($donutValues);
-        const ordersIndexBase = "{{ route('orders.index') }}";
+        document.addEventListener('DOMContentLoaded', () => {
+            /* ---------- Donut chart: today's orders by status ---------- */
+            const donutLabels = @json($donutLabels);
+            const donutValues = @json($donutValues);
+            const ordersIndexBase = @json(route('orders.index'));
 
-        new Chart(document.getElementById('statusDonut'), {
-            type: 'doughnut',
-            data: {
-                labels: donutLabels,
-                datasets: [{ data: donutValues }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { position: 'bottom' } },
-                onClick: (evt, elements) => {
-                    if (!elements.length) return;
-                    const status = donutLabels[elements[0].index];
-                    window.location.href = ordersIndexBase + '?date=today&status=' + encodeURIComponent(status);
-                }
-            }
-        });
-
-        /* ---------- Horizontal Bar Chart (BEST FIX) ---------- */
-        const lowRows = @json($topLowForChart);
-
-        new Chart(document.getElementById('lowBar'), {
-            type: 'bar',
-            data: {
-                labels: lowRows.map(r => `${r.name} (${r.unit})`),
-                datasets: [
-                    { label: 'Stock', data: lowRows.map(r => r.stock) },
-                    { label: 'Threshold', data: lowRows.map(r => r.threshold) }
-                ]
-            },
-            options: {
-                indexAxis: 'y',              // ✅ KEY FIX
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    x: { beginAtZero: true },
-                    y: { ticks: { autoSkip: false } }
+            new Chart(document.getElementById('statusDonut'), {
+                type: 'doughnut',
+                data: {
+                    labels: donutLabels,
+                    datasets: [{ data: donutValues }]
                 },
-                plugins: {
-                    legend: { position: 'bottom' }
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } },
+                    onClick: (evt, elements) => {
+                        if (!elements.length) return;
+                        const status = donutLabels[elements[0].index];
+                        window.location.href = ordersIndexBase + '?date=today&status=' + encodeURIComponent(status);
+                    }
                 }
-            }
+            });
+
+            /* ---------- Horizontal bar chart: low-stock materials ---------- */
+            const lowRows = @json($topLowForChart);
+
+            new Chart(document.getElementById('lowBar'), {
+                type: 'bar',
+                data: {
+                    labels: lowRows.map(r => `${r.name} (${r.unit})`),
+                    datasets: [
+                        { label: 'Stock', data: lowRows.map(r => r.stock) },
+                        { label: 'Threshold', data: lowRows.map(r => r.threshold) }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { beginAtZero: true },
+                        y: { ticks: { autoSkip: false } }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
         });
     </script>
 </x-app-layout>

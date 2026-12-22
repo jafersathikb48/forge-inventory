@@ -10,8 +10,10 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\OrderStockService;
 use App\Services\TelegramService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class OrderController extends Controller
 {
@@ -37,8 +39,8 @@ class OrderController extends Controller
             } else {
                 // Attempt parse YYYY-MM-DD
                 try {
-                    $start = \Carbon\Carbon::createFromFormat('Y-m-d', $date)->startOfDay();
-                    $end = \Carbon\Carbon::createFromFormat('Y-m-d', $date)->endOfDay();
+                    $start = Carbon::createFromFormat('Y-m-d', $date)->startOfDay();
+                    $end = Carbon::createFromFormat('Y-m-d', $date)->endOfDay();
                     $query->whereBetween('placed_at', [$start, $end]);
                 } catch (\Throwable $e) {
                     // ignore invalid date
@@ -67,19 +69,31 @@ class OrderController extends Controller
     {
         $data = $request->validate([
             'product_id' => ['required', 'integer', 'exists:products,id'],
-            'quantity' => ['required', 'numeric', 'gt:0'],
+            'quantity' => ['required', 'numeric', 'decimal:0,3', 'min:0.001', 'max:999999'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
         $user = $request->user();
-        $product = Product::findOrFail((int)$data['product_id']);
-        $qty = round((float)$data['quantity'], 3);
+        $product = Product::findOrFail((int) $data['product_id']);
+        $qty = round((float) $data['quantity'], 3);
+
+        $incomplete = $stockService->incompleteComposites($product);
+
+        if (count($incomplete) > 0) {
+            return back()->withInput()->with('error', 'Order not placed: composite material(s) without components in the BOM: '.implode(', ', $incomplete).'. Add their components first.');
+        }
 
         // Requirements (expanded)
         $requirements = $stockService->computeRequirements($product, $qty);
 
         if (count($requirements) === 0) {
-            return back()->with('error', 'This product has no BOM configured. Please configure BOM first.');
+            return back()->withInput()->with('error', 'This product has no BOM configured. Please configure BOM first.');
+        }
+
+        $fractional = $stockService->fractionalRequirements($requirements);
+
+        if (count($fractional) > 0) {
+            return back()->withInput()->with('error', 'Order not placed: this quantity needs a fraction of materials counted in whole units ('.implode(', ', $fractional).'). Choose a different quantity.');
         }
 
         $order = null;
@@ -98,7 +112,8 @@ class OrderController extends Controller
                 $warning = ($check['status'] === 'warning');
 
                 $order = Order::create([
-                    'order_no' => 'TEMP',
+                    // Unique placeholder, replaced with the final number once the id is known
+                    'order_no' => 'TMP-'.Str::uuid(),
                     'placed_by' => $user->id,
                     'status' => 'Received',
                     'placed_at' => now(),
@@ -106,7 +121,7 @@ class OrderController extends Controller
                 ]);
 
                 $year = now()->format('Y');
-                $order->order_no = 'ORD-' . $year . '-' . str_pad((string)$order->id, 6, '0', STR_PAD_LEFT);
+                $order->order_no = 'ORD-'.$year.'-'.str_pad((string) $order->id, 6, '0', STR_PAD_LEFT);
                 $order->save();
 
                 OrderItem::create([
@@ -133,7 +148,7 @@ class OrderController extends Controller
                     requirements: $requirements,
                     userId: $user->id,
                     orderId: $order->id,
-                    reason: 'Order placed: ' . $order->order_no
+                    reason: 'Order placed: '.$order->order_no
                 );
             });
         } catch (InsufficientStockException $e) {
@@ -152,7 +167,7 @@ class OrderController extends Controller
                 telegram: $telegram
             );
 
-            return back()->with('error', 'Order blocked: insufficient stock. Admin/Super Admin have been notified.');
+            return back()->withInput()->with('error', 'Order blocked: insufficient stock. Admin/Super Admin have been notified.');
         }
 
         if ($warning) {
@@ -189,16 +204,21 @@ class OrderController extends Controller
         return redirect()->route('orders.index')->with('success', 'Order status updated.');
     }
 
+    /**
+     * $message is Telegram HTML. The in-app notification stores the same text
+     * without markup, because Blade escapes it when it is displayed.
+     */
     private function notifyAdmins(string $type, string $title, string $message, array $data, TelegramService $telegram): void
     {
         $recipients = User::role(['Admin', 'Super Admin'])->get();
+        $plainMessage = html_entity_decode(strip_tags($message), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         foreach ($recipients as $u) {
             AppNotification::create([
                 'user_id' => $u->id,
                 'type' => $type,
                 'title' => $title,
-                'message' => $message,
+                'message' => $plainMessage,
                 'data' => $data,
                 'read_at' => null,
             ]);
@@ -212,14 +232,14 @@ class OrderController extends Controller
     private function formatBlockedMessage(Product $product, float $qty, array $insufficient): string
     {
         $lines = [];
-        $lines[] = "<b>ORDER BLOCKED</b>";
-        $lines[] = "Product: <b>" . e($product->name) . "</b>";
+        $lines[] = '<b>ORDER BLOCKED</b>';
+        $lines[] = 'Product: <b>'.e($product->name).'</b>';
         $lines[] = "Qty: <b>{$qty}</b>";
-        $lines[] = "";
-        $lines[] = "<b>Insufficient materials:</b>";
+        $lines[] = '';
+        $lines[] = '<b>Insufficient materials:</b>';
 
         foreach ($insufficient as $row) {
-            $lines[] = "- " . e($row['name']) . " ({$row['unit']}): need {$row['required']}, stock {$row['stock']}, short {$row['short_by']}";
+            $lines[] = '- '.e($row['name']).' ('.e($row['unit'])."): need {$row['required']}, stock {$row['stock']}, short {$row['short_by']}";
         }
 
         return implode("\n", $lines);
@@ -228,17 +248,17 @@ class OrderController extends Controller
     private function formatWarningMessage(Product $product, float $qty, array $lowAfter, ?string $orderNo): string
     {
         $lines = [];
-        $lines[] = "<b>ORDER WARNING</b>";
+        $lines[] = '<b>ORDER WARNING</b>';
         if ($orderNo) {
             $lines[] = "Order: <b>{$orderNo}</b>";
         }
-        $lines[] = "Product: <b>" . e($product->name) . "</b>";
+        $lines[] = 'Product: <b>'.e($product->name).'</b>';
         $lines[] = "Qty: <b>{$qty}</b>";
-        $lines[] = "";
-        $lines[] = "<b>Materials LOW after deduction:</b>";
+        $lines[] = '';
+        $lines[] = '<b>Materials LOW after deduction:</b>';
 
         foreach ($lowAfter as $row) {
-            $lines[] = "- " . e($row['name']) . " ({$row['unit']}): after {$row['after_stock']} (threshold {$row['threshold']})";
+            $lines[] = '- '.e($row['name']).' ('.e($row['unit'])."): after {$row['after_stock']} (threshold {$row['threshold']})";
         }
 
         return implode("\n", $lines);

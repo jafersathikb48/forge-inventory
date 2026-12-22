@@ -57,6 +57,9 @@
                         <div class="border rounded p-3">
                             <div class="text-sm font-medium text-gray-700">Change Password (optional)</div>
 
+                            <label class="block text-xs text-gray-500 mt-2">Current Password (required to change your email or password)</label>
+                            <input name="current_password" type="password" autocomplete="current-password" class="mt-1 w-full rounded border-gray-300">
+
                             <label class="block text-xs text-gray-500 mt-2">New Password</label>
                             <input name="password" type="password" class="mt-1 w-full rounded border-gray-300">
 

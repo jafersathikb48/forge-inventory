@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Report;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -14,8 +15,8 @@ class ReportService
 {
     public function generateDaily(string $dateYmd, ?int $generatedByUserId = null, bool $sendTelegram = true): Report
     {
-        $start = \Carbon\Carbon::createFromFormat('Y-m-d', $dateYmd)->startOfDay();
-        $end   = \Carbon\Carbon::createFromFormat('Y-m-d', $dateYmd)->endOfDay();
+        $start = Carbon::createFromFormat('Y-m-d', $dateYmd)->startOfDay();
+        $end = Carbon::createFromFormat('Y-m-d', $dateYmd)->endOfDay();
 
         $orders = Order::with(['user', 'items.product'])
             ->whereBetween('placed_at', [$start, $end])
@@ -30,11 +31,11 @@ class ReportService
         ];
 
         $materials = Material::with('unit')
-            ->orderByRaw('(stock <= threshold) DESC')
+            ->orderByRaw('(is_composite = 0 AND stock <= threshold) DESC')
             ->orderBy('name')
             ->get();
 
-        $lowMaterials = $materials->filter(fn($m) => (float)$m->stock <= (float)$m->threshold)->values();
+        $lowMaterials = $materials->filter(fn ($m) => $m->is_low)->values();
 
         $pdf = Pdf::loadView('reports.pdf.daily', [
             'dateYmd' => $dateYmd,
@@ -59,6 +60,7 @@ class ReportService
                 $existing->file_path = $relativePath;
                 $existing->generated_by = $generatedByUserId;
                 $existing->save();
+
                 return $existing;
             }
 
@@ -90,7 +92,7 @@ class ReportService
      */
     public function locateDisk(?string $path): ?string
     {
-        if (!$path) {
+        if (! $path) {
             return null;
         }
 
