@@ -92,7 +92,7 @@ npm install
 npm run build
 ```
 
-If you want demo data, there's a seeder for an electronics assembly line: real components like ESP32 modules, BME280 sensors and relays, two PCB assemblies, two finished products and five orders for today. It only runs on a database with no products, so it never mixes with real data.
+If you want demo data, there's a seeder for an electronics assembly line: components like ESP32 modules, BME280 sensors and relays, two PCB assemblies, two finished products and five orders for today. It only runs on a database with no products, so it never mixes with real data.
 
 ```bash
 php artisan db:seed --class=DemoDataSeeder
