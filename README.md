@@ -1,6 +1,6 @@
 # Forge Inventory
 
-[![CI](https://github.com/jafersathikb48/forge-inventory/actions/workflows/ci.yml/badge.svg)](https://github.com/jafersathikb48/forge-inventory/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE) ![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat-square&logo=php&logoColor=white) ![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20?style=flat-square&logo=laravel&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white) ![PHPUnit](https://img.shields.io/badge/Tests-PHPUnit-3C9CD7?style=flat-square)
+[![CI](https://img.shields.io/github/actions/workflow/status/jafersathikb48/forge-inventory/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/jafersathikb48/forge-inventory/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE) ![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat-square&logo=php&logoColor=white) ![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20?style=flat-square&logo=laravel&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white) ![PHPUnit](https://img.shields.io/badge/Tests-PHPUnit-3C9CD7?style=flat-square)
 
 A Laravel inventory and order app for small manufacturing setups. When an order comes in, it expands the product's Bill of Materials (BOM) into the raw materials needed, checks them against stock, and deducts everything in one transaction.
 
@@ -14,7 +14,7 @@ And this is a product BOM with a composite PCB assembly broken down into its com
 
 <img src="docs/images/bom.png" alt="BOM page for a 2-Channel Wi-Fi Relay Controller showing the relay controller PCB assembly broken down into components">
 
-## Features
+## What it does
 
 You manage units of measure and materials, each with an image, current stock and a low-stock threshold. A unit can be restricted to whole numbers, and that's enforced for stock, BOM and component quantities.
 
@@ -36,7 +36,7 @@ Other bits:
 
 Built with PHP 8.2+ and Laravel 12, spatie/laravel-permission, barryvdh/laravel-dompdf, and Blade with Tailwind CSS 3, Alpine.js, Vite and Chart.js. It uses MySQL by default; SQLite works for local development, and the tests use in-memory SQLite.
 
-## How the BOM expansion works
+## How it works
 
 A BOM line points at a material. A raw material is used as is; a composite is replaced by its components, multiplied by the line quantity. `OrderStockService::computeRequirements()` returns the total raw material needed per material, and that one method drives the BOM preview, the stock check and the order snapshot.
 
